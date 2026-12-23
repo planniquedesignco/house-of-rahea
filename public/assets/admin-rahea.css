@@ -1,0 +1,9 @@
+:root{--ink:#28231f;--muted:#74675d;--bg:#f9f6f0;--green:#65584f;--line:#e6d9cb;--gold:#b5a18f}
+body{font:14px/1.5 'DM Sans',Arial,sans-serif;background:#f9f6f0}
+.sidebar{background:#302923!important;color:#f9f6f0!important}.sidebar .brand{background:#f9f6f0!important;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:4px;margin-bottom:20px}.sidebar .eyebrow{color:#d6c7b8!important}
+.sidebar button.active,.sidebar button:hover{background:#65584f!important;color:#fff!important}
+.admin-top{background:#f9f6f0!important}.admin-top .eyebrow,.eyebrow{color:#74675d}
+.primary,button.primary{background:#65584f!important;border-color:#65584f!important;color:white!important}.secondary{border-color:#b5a18f!important;color:#65584f!important}
+#login{background:#fffdf9;max-width:460px!important;margin:9vh auto 30px!important;padding:38px!important;border:1px solid #e6d9cb;border-radius:8px;box-shadow:0 20px 65px #3a29251a}#login .brand img{width:175px!important;margin:auto}
+.panel,.stat,.modal-box{border-radius:6px!important}.admin-shell .stat strong{color:#302923}.admin-main h2,.admin-main h3{font-family:Georgia,serif;font-weight:500}.email-hero{background:#65584f!important;color:white!important}
+@media(max-width:600px){#login{margin:6vh 16px!important;padding:26px!important}.admin-top h2{font-size:25px}.admin-top a.secondary{font-size:12px;padding:8px}.sidebar .brand img{width:94px!important}}
