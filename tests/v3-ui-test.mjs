@@ -1,0 +1,36 @@
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+function node(){const a=new Map(),classes=new Set(),events={};return {setAttribute:(k,v)=>a.set(k,v),getAttribute:k=>a.get(k),classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},addEventListener:(k,v)=>events[k]=v,events,focus(){},innerHTML:''}}
+const mobile=node(),nav=node(),shop=node(),toggle=node(),backdrop=node(),body=node(),doc=node();mobile.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');toggle.closest=()=>shop;
+nav.querySelector=s=>s==='.shop-nav'?shop:toggle;
+const nodes={'.menu-toggle':mobile,'#navLinks':nav,'#menuBackdrop':backdrop};
+doc.querySelector=s=>nodes[s]||null;doc.querySelectorAll=()=>[];doc.body=body;
+const mq=node();mq.matches=false;
+const context=vm.createContext({console,document:doc,location:{pathname:'/product/',search:'?id=1'},localStorage:{getItem:()=>null},URLSearchParams,matchMedia:()=>mq,history:{replaceState(){}},window:{},setTimeout,clearTimeout});
+let code=readFileSync(new URL('../public/assets/shop.js',import.meta.url),'utf8').replace(/^init\(\);\s*$/m,'');
+vm.runInContext(code,context);
+const run=code=>vm.runInContext(code,context);
+run(`products=[{id:1,variant_group:'a',variant_label:'Grey / M',variant_colour:'Grey',variant_size:'M',cover_image:'/assets/main.webp',image:'/assets/grey.webp',gallery:['/assets/gallery.webp'],stock:3,price:149},{id:2,variant_group:'a',variant_label:'Yellow / M',variant_colour:'Yellow',variant_size:'M',cover_image:'/assets/main.webp',image:'/assets/yellow.webp',stock:0,price:159},{id:3,variant_group:'a',variant_label:'Yellow / L',variant_colour:'Yellow',variant_size:'L',cover_image:'/assets/main.webp',image:'/assets/yellow.webp',stock:4,price:169}];id='1';render=()=>{};`);
+assert.match(run('variantPicker(products[0])'),/id="variant-colour"/);assert.match(run('variantPicker(products[0])'),/id="variant-size"/);
+assert.equal(run('productGallery(products[0])[0]'),'/assets/main.webp');
+run("chooseDimension('colour','Yellow')");assert.equal(run('id'),'3');assert.equal(run('productGallery(products[2])[0]'),'/assets/yellow.webp');assert.equal(run('products.find(p=>p.id==id).price'),169);
+assert.match(run('variantPicker(products[2])'),/M · Sold out/);run("chooseDimension('size','M')");assert.equal(run('id'),'2');assert.equal(run('products.find(p=>p.id==id).stock'),0);
+assert.equal(run("productCover(products[2])"),'/assets/main.webp');assert.equal(run("productCover(products[2],true)"),'/assets/yellow.webp');
+run("products=[{id:4,variant_group:'b',variant_label:'Platinum Grey',stock:1},{id:5,variant_group:'b',variant_label:'Golden Yellow',stock:2}];id='4'");
+assert.match(run('variantPicker(products[0])'),/variant-colour/);assert.doesNotMatch(run('variantPicker(products[0])'),/variant-size/);
+run("products=[{id:6,variant_group:'c',variant_label:'M',stock:1},{id:7,variant_group:'c',variant_label:'L',stock:2}];id='6'");
+assert.match(run('variantPicker(products[0])'),/variant-size/);assert.doesNotMatch(run('variantPicker(products[0])'),/variant-colour/);
+assert.equal(run('variantPicker({id:8})'),'');
+assert.equal(run("readVariant({variant_label:'Dreamy Sage / XL'}).size"),'XL');
+run('bindNavigation()');for(let i=0;i<5;i++){mobile.events.click();assert.equal(mobile.getAttribute('aria-expanded'),'true');assert(nav.classList.contains('open'));assert(body.classList.contains('mobile-menu-open'));mobile.events.click();assert.equal(mobile.getAttribute('aria-expanded'),'false');assert(!nav.classList.contains('open'))}
+mobile.events.click();nav.events.click({target:{closest:()=>toggle}});assert.equal(toggle.getAttribute('aria-expanded'),'true');assert(shop.classList.contains('expanded'));backdrop.events.click();assert.equal(mobile.getAttribute('aria-expanded'),'false');assert.equal(toggle.getAttribute('aria-expanded'),'false');
+mobile.events.click();doc.events.keydown({key:'Escape'});assert(!nav.classList.contains('open'));mobile.events.click();mq.events.change();assert(!nav.classList.contains('open'));
+const adminForm={elements:{image:{value:'/assets/main.webp'}},querySelectorAll:()=>[]};const galleryRoot={closest:()=>adminForm,innerHTML:''};const ctx2=vm.createContext({document:{querySelector:s=>s==='#galleryEditor'?galleryRoot:null},ELX_DEMO:false,elxApi:async()=>{throw Error('not signed in')},console,window:{},Event,Date,URL,Blob});
+vm.runInContext(readFileSync(new URL('../public/assets/admin.js',import.meta.url),'utf8'),ctx2);
+const admin=src=>vm.runInContext(src,ctx2);
+admin("galleryRows=['/assets/one.webp','/assets/two.webp'];drawGallery();");
+assert.match(galleryRoot.innerHTML,/Main image/);assert.match(galleryRoot.innerHTML,/Media 01/);
+admin('setCover(1)');assert.equal(adminForm.elements.image.value,'/assets/two.webp');assert.equal(admin("galleryRows.join(',')"),'/assets/main.webp,/assets/one.webp');
+admin('moveGallery(0,1)');assert.equal(admin("galleryRows.join(',')"),'/assets/one.webp,/assets/main.webp');admin('removeCover()');assert.equal(adminForm.elements.image.value,'/assets/one.webp');assert.equal(admin("galleryRows.join(',')"),'/assets/main.webp');
+console.log('PASS: conditional colour/size dropdowns, existing labels, variant selection and stock, initial cover and selected photo, repeated navigation toggle / dropdown / backdrop / Escape / resize, gallery cover swap and reorder. DOM stubs only; no physical browser.');
